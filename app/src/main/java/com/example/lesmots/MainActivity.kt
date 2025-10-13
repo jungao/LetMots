@@ -22,7 +22,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 
 class MainActivity : AppCompatActivity() {
-
     private lateinit var etFrenchWord: EditText
     private lateinit var etCue: EditText
     private lateinit var btnReview: Button
@@ -33,14 +32,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnExit: Button
     private lateinit var spinnerTier: Spinner
 
-    // --- 10-Word Random Glance Panel Components ---
+    // --- 12-Word Random Glance Panel Components ---
     private val glanceWordTextViews = mutableListOf<TextView>()
     // --- END Glance Panel Components ---
 
     private var tts: TextToSpeech? = null
 
     // --- DICTIONARY AND INDEX MANAGEMENT ---
-
     // Constants for SharedPreferences and the dictionary file
     private val PREFS_NAME = "LesMotsPrefs"
     private val KEY_REVIEW_INDEX_1 = "reviewIndex1" // Index for Tier 1
@@ -96,7 +94,7 @@ class MainActivity : AppCompatActivity() {
         spinnerTier = findViewById(R.id.spinner_tier)
 
         // 1b. Initialize Glance Panel Text Views
-        for (i in 1..10) {
+        for (i in 1..12) {
             val resId = resources.getIdentifier("tv_glance_word_$i", "id", packageName)
             findViewById<TextView>(resId)?.let { glanceWordTextViews.add(it) }
         }
@@ -118,6 +116,9 @@ class MainActivity : AppCompatActivity() {
         btnSpell.setOnClickListener { handleSpellCheck() }
         btnUtilities.setOnClickListener { handleUtilities() }
         btnExit.setOnClickListener { finish() }
+
+        // 4b. Set up click listeners for the Glance Panel TextViews (NEW)
+        setupGlancePanelListeners()
 
         // 5. Initialize TextToSpeech
         initializeTextToSpeech()
@@ -144,24 +145,55 @@ class MainActivity : AppCompatActivity() {
         spinnerTier.setSelection(0)
     }
 
+    // --- NEW Function: Glance Panel Click Listener Setup ---
+    private fun setupGlancePanelListeners() {
+        glanceWordTextViews.forEach { textView ->
+            textView.setOnClickListener {
+                val frenchWord = textView.text.toString().toLowerCase(Locale.ROOT).trim()
+                if (frenchWord.isNotEmpty()) {
+                    showCueForWord(frenchWord)
+                }
+            }
+        }
+    }
+
+    // --- NEW Function: Logic to find cue and show Toast ---
+
+    private fun showCueForWord(frenchWord: String) {
+        // Find the dictionary entry matching the clicked French word
+        val entry = dictionaryList.find { it.first.toLowerCase(Locale.ROOT) == frenchWord }
+
+        if (entry != null) {
+            val cue = entry.second
+            // Display the cue in a Toast message
+            Toast.makeText(this, "Cue: $cue", Toast.LENGTH_LONG).show()
+
+            // NEW LINE ADDED: Speak the French word
+            speakFrenchWord(frenchWord)
+
+        } else {
+            Toast.makeText(this, "Word not found in dictionary.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     // --- Glance Panel Logic (New Function) ---
 
     private fun displayRandomGlanceWords() {
         val tier1Words = dictionaryList.filter { it.third == 1 }.map { it.first }
         val tier2Words = dictionaryList.filter { it.third == 2 }.map { it.first }
 
-        val totalWords = 10
-        val numTier1 = 8
-        val numTier2 = 2
+        val totalWords = 12
+        val numTier1 = 9
+        val numTier2 = 3
 
         val selectedWords = mutableListOf<String>()
 
-        // 1. Select 8 random Tier 1 words
+        // 1. Select 9 random Tier 1 words
         if (tier1Words.isNotEmpty()) {
             selectedWords.addAll(tier1Words.shuffled().take(numTier1))
         }
 
-        // 2. Select 2 random Tier 2 words
+        // 2. Select 3 random Tier 2 words
         if (tier2Words.isNotEmpty()) {
             selectedWords.addAll(tier2Words.shuffled().take(numTier2))
         }
@@ -174,7 +206,7 @@ class MainActivity : AppCompatActivity() {
         // 4. Shuffle the final list to mix Tier 1 and Tier 2 words
         selectedWords.shuffle()
 
-        // 5. Display the words (only up to 10)
+        // 5. Display the words (only up to 12)
         glanceWordTextViews.take(totalWords).forEachIndexed { index, textView ->
             textView.text = selectedWords[index].capitalize(Locale.ROOT) // Capitalize for display consistency
         }

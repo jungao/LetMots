@@ -154,8 +154,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:columnCount="2"
-        android:rowCount="5"
-        android:layout_marginTop="32dp"
+        android:rowCount="6" android:layout_marginTop="32dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@id/spinner_tier"
@@ -222,6 +221,18 @@
             android:layout_columnWeight="1"
             android:layout_width="0dp"
             android:text="Word 10" />
+
+        <TextView style="@style/GlanceWordStyle"
+            android:id="@+id/tv_glance_word_11"
+            android:layout_columnWeight="1"
+            android:layout_width="0dp"
+            android:text="Word 11" />
+
+        <TextView style="@style/GlanceWordStyle"
+            android:id="@+id/tv_glance_word_12"
+            android:layout_columnWeight="1"
+            android:layout_width="0dp"
+            android:text="Word 12" />
 
     </GridLayout>
 
