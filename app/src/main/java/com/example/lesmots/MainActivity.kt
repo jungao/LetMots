@@ -17,6 +17,7 @@ import java.util.Locale
 import android.net.Uri
 import android.view.View
 import android.widget.AdapterView
+import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 
@@ -29,9 +30,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnInput: Button
     private lateinit var btnSave: Button
     private lateinit var btnUtilities: Button
+    private lateinit var btnExit: Button
+    private lateinit var spinnerTier: Spinner
 
-    private lateinit var btnExit: Button // New button declaration
-    private lateinit var spinnerTier: Spinner // New UI component
+    // --- 10-Word Random Glance Panel Components ---
+    private val glanceWordTextViews = mutableListOf<TextView>()
+    // --- END Glance Panel Components ---
 
     private var tts: TextToSpeech? = null
 
@@ -88,8 +92,14 @@ class MainActivity : AppCompatActivity() {
         btnInput = findViewById(R.id.btn_input)
         btnSave = findViewById(R.id.btn_save)
         btnUtilities = findViewById(R.id.btn_utilities)
-        btnExit = findViewById(R.id.btn_exit) // Initialize new button
-        spinnerTier = findViewById(R.id.spinner_tier) // Initialize new component
+        btnExit = findViewById(R.id.btn_exit)
+        spinnerTier = findViewById(R.id.spinner_tier)
+
+        // 1b. Initialize Glance Panel Text Views
+        for (i in 1..10) {
+            val resId = resources.getIdentifier("tv_glance_word_$i", "id", packageName)
+            findViewById<TextView>(resId)?.let { glanceWordTextViews.add(it) }
+        }
 
         // 2. Setup Tier Spinner
         setupTierSpinner()
@@ -98,19 +108,22 @@ class MainActivity : AppCompatActivity() {
         loadDictionary()
         loadReviewIndices()
 
+        // 3b. Display random words in the glance panel on startup
+        displayRandomGlanceWords()
+
         // 4. Set up button listeners
         btnInput.setOnClickListener { handleInputMode() }
         btnSave.setOnClickListener { handleSave() }
         btnReview.setOnClickListener { handleReviewMode() }
         btnSpell.setOnClickListener { handleSpellCheck() }
         btnUtilities.setOnClickListener { handleUtilities() }
-        btnExit.setOnClickListener { finish() } // Add the listener for the EXIT button
+        btnExit.setOnClickListener { finish() }
 
         // 5. Initialize TextToSpeech
         initializeTextToSpeech()
     }
 
-    // --- UI/Tier Management (Items [6] & [7]) ---
+    // --- UI/Tier Management ---
 
     private fun setupTierSpinner() {
         val tiers = arrayOf("1", "2")
@@ -120,7 +133,6 @@ class MainActivity : AppCompatActivity() {
 
         spinnerTier.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
-                // Update the currentSelectedTier based on the spinner choice
                 currentSelectedTier = parent.getItemAtPosition(position).toString().toInt()
                 Toast.makeText(this@MainActivity, "Review tier set to $currentSelectedTier", Toast.LENGTH_SHORT).show()
             }
@@ -129,8 +141,43 @@ class MainActivity : AppCompatActivity() {
                 // Do nothing
             }
         }
-        // Set the spinner to show the default tier 1
         spinnerTier.setSelection(0)
+    }
+
+    // --- Glance Panel Logic (New Function) ---
+
+    private fun displayRandomGlanceWords() {
+        val tier1Words = dictionaryList.filter { it.third == 1 }.map { it.first }
+        val tier2Words = dictionaryList.filter { it.third == 2 }.map { it.first }
+
+        val totalWords = 10
+        val numTier1 = 8
+        val numTier2 = 2
+
+        val selectedWords = mutableListOf<String>()
+
+        // 1. Select 8 random Tier 1 words
+        if (tier1Words.isNotEmpty()) {
+            selectedWords.addAll(tier1Words.shuffled().take(numTier1))
+        }
+
+        // 2. Select 2 random Tier 2 words
+        if (tier2Words.isNotEmpty()) {
+            selectedWords.addAll(tier2Words.shuffled().take(numTier2))
+        }
+
+        // 3. Fill the rest with empty strings if the dictionary is too small
+        while (selectedWords.size < totalWords) {
+            selectedWords.add("")
+        }
+
+        // 4. Shuffle the final list to mix Tier 1 and Tier 2 words
+        selectedWords.shuffle()
+
+        // 5. Display the words (only up to 10)
+        glanceWordTextViews.take(totalWords).forEachIndexed { index, textView ->
+            textView.text = selectedWords[index].capitalize(Locale.ROOT) // Capitalize for display consistency
+        }
     }
 
     // --- Dictionary I/O (Item [1] Update) ---
@@ -165,7 +212,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // --- Index Management (Item [8]) ---
+    // --- Index Management ---
 
     private fun loadReviewIndices() {
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -191,7 +238,7 @@ class MainActivity : AppCompatActivity() {
         showKeyboard(etFrenchWord)
     }
 
-    // Handle Save (Item [2] Update)
+    // Handle Save (Modified to add TTS)
     private fun handleSave() {
         val frenchWord = etFrenchWord.text.toString().toLowerCase(Locale.ROOT).trim()
         val cue = etCue.text.toString().trim()
@@ -199,6 +246,12 @@ class MainActivity : AppCompatActivity() {
 
         if (frenchWord.isBlank() || cue.isBlank()) {
             Toast.makeText(this, "Both French Word and Cue must be entered.", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        // Check for duplicates before saving
+        if (dictionaryList.any { it.first == frenchWord && it.second == cue }) {
+            Toast.makeText(this, "'$frenchWord' is already in the dictionary.", Toast.LENGTH_LONG).show()
             return
         }
 
@@ -210,6 +263,13 @@ class MainActivity : AppCompatActivity() {
             File(filesDir, DICTIONARY_FILENAME).appendText("$entry\n")
             dictionaryList.add(Triple(frenchWord, cue, tier))
             Toast.makeText(this, "'$frenchWord' saved to Tier 1!", Toast.LENGTH_SHORT).show()
+
+            // NEW: Speak the saved French word
+            speakFrenchWord(frenchWord)
+
+            // Re-display random words since the dictionary has changed
+            displayRandomGlanceWords()
+
         } catch (e: Exception) {
             Toast.makeText(this, "Error saving file: ${e.message}", Toast.LENGTH_LONG).show()
         }
@@ -217,7 +277,7 @@ class MainActivity : AppCompatActivity() {
         hideKeyboard()
     }
 
-    // Handle Review Mode (Item [7] Update)
+    // Handle Review Mode
     private fun handleReviewMode() {
         val filteredList = dictionaryList.filter { it.third == currentSelectedTier }
 
@@ -251,6 +311,7 @@ class MainActivity : AppCompatActivity() {
         showKeyboard(etFrenchWord)
     }
 
+    // Handle Spell Check (already has TTS)
     private fun handleSpellCheck() {
         if (dictionaryList.isEmpty() || lastReviewedIndex == null) {
             Toast.makeText(this, "Press REVIEW first.", Toast.LENGTH_SHORT).show()
@@ -271,7 +332,7 @@ class MainActivity : AppCompatActivity() {
         speakFrenchWord(expectedWord)
     }
 
-    // --- UTILITIES Menu (Items [3] & [4] Update) ---
+    // --- UTILITIES Menu ---
 
     private fun handleUtilities() {
         val options = mutableListOf("Export Dictionary", "Import Dictionary")
@@ -280,11 +341,11 @@ class MainActivity : AppCompatActivity() {
         if (lastReviewedIndex != null) {
             val tier = dictionaryList[lastReviewedIndex!!].third
             if (tier == 1) {
-                options.add("Move to Tier 2") // Item [3]
+                options.add("Move to Tier 2")
             } else {
-                options.add("Move to Tier 1") // Allow moving back
+                options.add("Move to Tier 1")
             }
-            options.add("Delete word") // Item [4]
+            options.add("Delete word")
         }
 
         AlertDialog.Builder(this)
@@ -302,7 +363,7 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    // Handle Move Tier (Item [3] Logic)
+    // Handle Move Tier
     private fun handleMoveTier(newTier: Int) {
         if (lastReviewedIndex == null) return
 
@@ -316,16 +377,18 @@ class MainActivity : AppCompatActivity() {
         saveDictionaryToFile()
 
         // Clear the review index pointers for the affected tiers to force a re-calculation
-        // This is necessary because moving a word changes the size/order of the filtered lists.
         currentReviewIndex1 = 0
         currentReviewIndex2 = 0
         saveReviewIndices()
+
+        // Re-display random words since the dictionary has changed
+        displayRandomGlanceWords()
 
         lastReviewedIndex = null // Invalidate the current review word
         Toast.makeText(this, "'${newTriple.first}' moved to Tier $newTier. Review indices reset.", Toast.LENGTH_LONG).show()
     }
 
-    // Handle Delete Word (Item [4] Logic)
+    // Handle Delete Word
     private fun handleDeleteWord() {
         if (lastReviewedIndex == null) return
 
@@ -339,6 +402,9 @@ class MainActivity : AppCompatActivity() {
         currentReviewIndex1 = 0
         currentReviewIndex2 = 0
         saveReviewIndices()
+
+        // Re-display random words since the dictionary has changed
+        displayRandomGlanceWords()
 
         lastReviewedIndex = null // Invalidate the current review word
         Toast.makeText(this, "'$wordToDelete' deleted from dictionary. Review indices reset.", Toast.LENGTH_LONG).show()
@@ -392,6 +458,9 @@ class MainActivity : AppCompatActivity() {
             loadDictionary()
             loadReviewIndices()
 
+            // Re-display random words since the dictionary has changed
+            displayRandomGlanceWords()
+
             Toast.makeText(this, "Dictionary imported successfully and reloaded.", Toast.LENGTH_LONG).show()
         } catch (e: Exception) {
             Log.e("FILE_UTIL", "Import failed: ${e.message}")
@@ -416,7 +485,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun speakFrenchWord(word: String) {
         if (tts != null) {
-            tts!!.speak(word, TextToSpeech.QUEUE_FLUSH, null, "spellCheckSpeak")
+            // Note: The word should be lowercased before being passed to TTS for correct French pronunciation,
+            // but since it's already lowercased in handleSave and handleSpellCheck, we use it directly.
+            tts!!.speak(word, TextToSpeech.QUEUE_FLUSH, null, "lesMotsSpeak")
         }
     }
 

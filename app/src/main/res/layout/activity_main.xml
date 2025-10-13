@@ -149,5 +149,80 @@
         android:gravity="center_vertical"
         />
 
+    <GridLayout
+        android:id="@+id/glance_panel"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:columnCount="2"
+        android:rowCount="5"
+        android:layout_marginTop="32dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/spinner_tier"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintVertical_bias="0"
+        >
+
+        <TextView style="@style/GlanceWordStyle"
+            android:id="@+id/tv_glance_word_1"
+            android:layout_columnWeight="1"
+            android:layout_width="0dp"
+            android:text="Word 1" />
+
+        <TextView style="@style/GlanceWordStyle"
+            android:id="@+id/tv_glance_word_2"
+            android:layout_columnWeight="1"
+            android:layout_width="0dp"
+            android:text="Word 2" />
+
+        <TextView style="@style/GlanceWordStyle"
+            android:id="@+id/tv_glance_word_3"
+            android:layout_columnWeight="1"
+            android:layout_width="0dp"
+            android:text="Word 3" />
+
+        <TextView style="@style/GlanceWordStyle"
+            android:id="@+id/tv_glance_word_4"
+            android:layout_columnWeight="1"
+            android:layout_width="0dp"
+            android:text="Word 4" />
+
+        <TextView style="@style/GlanceWordStyle"
+            android:id="@+id/tv_glance_word_5"
+            android:layout_columnWeight="1"
+            android:layout_width="0dp"
+            android:text="Word 5" />
+
+        <TextView style="@style/GlanceWordStyle"
+            android:id="@+id/tv_glance_word_6"
+            android:layout_columnWeight="1"
+            android:layout_width="0dp"
+            android:text="Word 6" />
+
+        <TextView style="@style/GlanceWordStyle"
+            android:id="@+id/tv_glance_word_7"
+            android:layout_columnWeight="1"
+            android:layout_width="0dp"
+            android:text="Word 7" />
+
+        <TextView style="@style/GlanceWordStyle"
+            android:id="@+id/tv_glance_word_8"
+            android:layout_columnWeight="1"
+            android:layout_width="0dp"
+            android:text="Word 8" />
+
+        <TextView style="@style/GlanceWordStyle"
+            android:id="@+id/tv_glance_word_9"
+            android:layout_columnWeight="1"
+            android:layout_width="0dp"
+            android:text="Word 9" />
+
+        <TextView style="@style/GlanceWordStyle"
+            android:id="@+id/tv_glance_word_10"
+            android:layout_columnWeight="1"
+            android:layout_width="0dp"
+            android:text="Word 10" />
+
+    </GridLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>
